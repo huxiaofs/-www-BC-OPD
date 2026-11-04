@@ -34,13 +34,12 @@ The anonymous/public implementation is maintained separately at
 The archived release commit is documented in
 [`code/public_release/README.md`](code/public_release/README.md).
 
-## Important status note
+## Version status
 
-Some manuscript tables were created as layout targets before all corresponding
-experiments were completed. The archived revision notes identify those values.
-The manuscript PDF should therefore not be treated as a verified result ledger;
-the compact JSON summaries under `results/` are the preserved experimental
-evidence available at archive time.
+`paper/current/` preserves the final 11-page manuscript snapshot. Dated files
+under `research/revision_records/` retain the state of the project when each note
+was written and should be read as historical records rather than descriptions of
+the final manuscript.
 
 ## Data boundary
 

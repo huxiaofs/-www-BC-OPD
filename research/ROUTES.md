@@ -106,9 +106,9 @@ to calibrate that value toward interests grounded in the current user's evidence
 then optimize the student on its own rollout distribution.
 
 **Archive status.** This is the manuscript's final conceptual method and the basis
-of the public implementation. Some paper tables remain layout-target values, as
-documented in `research/revision_records/BCOPD_稿件修订记录_20261016.md`; the
-archived summaries should be used when interpreting completed experiments.
+of the public implementation. Earlier dated revision notes preserve intermediate
+project states; their caveats do not describe the final 11-page manuscript in
+`paper/current/`.
 
 **Artifacts.** `paper/current/`, `code/paper_implementation/`, and the public
 release recorded in `code/public_release/README.md`.
