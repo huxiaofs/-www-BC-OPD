@@ -1,0 +1,41 @@
+{
+  "config": {
+    "hyp": "hypothesis_results/scale_full/hypotheses_20260925_162713.csv",
+    "uids_file": "/training-data/www_du_interest/exp/packing_sft/train_uids.txt",
+    "split_before": "2026-05-01",
+    "model": "gemini-2.5-flash-lite",
+    "n_z": 3,
+    "rho_threshold": 0.5,
+    "limit": 0,
+    "random_limit": false,
+    "seed": 20261001,
+    "max_control_gap_days": 90.0
+  },
+  "filter": {
+    "name": "strict_rendered_text_intervention",
+    "source": "/training-data/www_du_interest/exp/packing_sft/bc_prospective_v3_full_cleanrho_gap90_seed20261001.jsonl",
+    "dropped_rows": 13,
+    "reason_counts": {
+      "full_equals_control_deleted": 8,
+      "full_equals_target_deleted": 4,
+      "target_deleted_equals_control_deleted": 1
+    }
+  },
+  "completed_users": 61205,
+  "eligible_users": 61205,
+  "counts": {
+    "candidates": 123135,
+    "evidence_source/collect": 40843,
+    "evidence_source/comm": 134541,
+    "evidence_source/effclk": 60875,
+    "evidence_source/pay": 17880,
+    "evidence_source/trans": 139713,
+    "invalid_or_unparsed": 3100,
+    "strict_control_failure": 11965,
+    "temporal_gap_failure": 5796,
+    "text_intervention_failure": 13,
+    "users_seen": 61205,
+    "valid_without_evidence": 32056,
+    "written": 70205
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "config": {
+    "hyp": "hypothesis_results/scale_full/hypotheses_20260925_162713.csv",
+    "uids_file": "/training-data/www_du_interest/exp/packing_sft/test_uids.txt",
+    "split_before": "2026-05-01",
+    "model": "gemini-2.5-flash-lite",
+    "n_z": 3,
+    "rho_threshold": 0.5,
+    "limit": 1000,
+    "random_limit": true,
+    "seed": 20261003,
+    "max_control_gap_days": 90.0
+  },
+  "filter": {
+    "name": "strict_rendered_text_intervention",
+    "source": "/training-data/www_du_interest/exp/packing_sft/bc_eval_manifest_test1000_cleanrho_gap90_seed20261003.raw.jsonl",
+    "dropped_rows": 0,
+    "reason_counts": {}
+  },
+  "completed_users": 1000,
+  "eligible_users": 1000,
+  "counts": {
+    "candidates": 2081,
+    "evidence_source/collect": 658,
+    "evidence_source/comm": 2209,
+    "evidence_source/effclk": 1051,
+    "evidence_source/pay": 299,
+    "evidence_source/trans": 2324,
+    "invalid_or_unparsed": 49,
+    "strict_control_failure": 191,
+    "temporal_gap_failure": 90,
+    "users_seen": 1000,
+    "valid_without_evidence": 570,
+    "written": 1181
+  }
+}

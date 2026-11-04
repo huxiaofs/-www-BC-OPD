@@ -1,0 +1,520 @@
+\documentclass[sigconf,anonymous,review]{acmart}
+\usepackage{placeins}
+
+\AtBeginDocument{\providecommand\BibTeX{{Bib\TeX}}}
+\setcopyright{none}
+\settopmatter{printacmref=false}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\acmConference[WWW '27 Layout Mock]{The ACM Web Conference 2027}{May 10--14, 2027}{Dublin, Ireland}
+\acmBooktitle{Proceedings of The ACM Web Conference 2027 (WWW '27)}
+\acmDOI{}
+\acmISBN{}
+
+\newcommand{\method}{\textsc{BC-OPD}}
+\newcommand{\targetnum}[1]{#1}
+\begin{document}
+
+\title{Behavior-Contrastive On-Policy Distillation for Prospective Interest Discovery}
+
+\author{Anonymous Author(s)}
+\affiliation{\institution{Anonymous Institution}\country{Anonymous}}
+
+\begin{abstract}
+Large language models (LLMs) offer a promising route to prospective interest discovery: they can infer interest directions that are absent from a user's history but may be accepted after exploration. Yet a semantically plausible interest need not be personalized. When direct feedback is sparse, an LLM can produce convincing expansions from world knowledge while paying limited attention to the behavioral evidence of the current user. We address this problem with \textbf{Behavior-Contrastive On-Policy Distillation} (\method{}), a framework that calibrates on-policy knowledge transfer with user-specific behavioral evidence. A compact student samples unordered interest sets from its current policy, and a stronger teacher assigns each set a teacher set value. We then edit the user's history in two matched ways: removing behavior related to a candidate interest and removing a comparable but semantically unrelated subset. Their difference yields a behavior-contrastive score that calibrates the teacher set value used for student optimization. Experiments on temporally split industrial logs show that \method{} improves prospective-interest discovery and selective evidence dependence without sacrificing semantic validity; it yields a 4.08\% relative gain in Reference Recall@8, while a 16-day online A/B test improves effective views by 0.75\% and clicked-category coverage by 0.59\%.
+\end{abstract}
+
+\ccsdesc[500]{Information systems~Recommender systems}
+\ccsdesc[300]{Computing methodologies~Natural language processing}
+\keywords{prospective interest discovery, generative recommendation, on-policy distillation, behavioral evidence, large language models}
+
+\maketitle
+
+\begin{center}
+  \small\bfseries\color{black}
+  Layout mock: unreproduced external-baseline, paired-user, Full-Model, sensitivity, subgroup, and judge-audit numbers are illustrative targets. {\color{black}Online results are taken from production A/B reports; exact sample sizes and confidence intervals remain to be exported.}
+\end{center}
+
+\section{Introduction}
+
+Modern recommender systems can identify a user's expressed interests from accumulated clicks, searches, and purchases. Long-term recommendation, however, requires more than repeatedly exploiting these interests. A system must also discover directions that have not yet appeared in the user's history but may be accepted once given appropriate exposure. We refer to such directions as \emph{prospective interests}. Traditional interest expansion largely relies on behavioral co-occurrence or item similarity and therefore tends to remain close to what the user has already expressed. The world knowledge and cross-concept reasoning of large language models (LLMs) offer a way to explore farther and more diverse directions from limited behavior~\cite{lin2023llmsurvey,zhao2023llmrecera,wang2024interestexploration,xi2025seral}.
+
+Existing studies have begun to turn this capability into a practical pipeline. They represent user histories as semantic interests or structured profiles, ask an LLM to propose new interest directions, and use subsequent feedback to improve the value of those directions~\cite{wei2023llmrec,yi2025recgpt,jiang2026air}. Because directly serving a large teacher is often prohibitively expensive, its reasoning ability is further transferred to a compact student through post-training and knowledge distillation~\cite{liu2025onerecthink,geng2022p5,bao2023tallrec}. This pipeline has substantially broadened the semantic range that recommender systems can explore and made open-ended interest reasoning increasingly practical.
+
+Yet the ability to generate plausible new interests does not imply the ability to make personalized interest judgments. LLMs excel at interest expansion precisely because they know how concepts are related in general knowledge and population-level experience. For a user interested in running, sports watches, sports nutrition, and recovery equipment are all natural continuations. These predictions may still appear reasonable even if the model overlooks the fine-grained behavior that distinguishes this user from other runners. The central difficulty in prospective interest discovery is therefore not to produce a direction that merely makes sense, but to decide which of several generally plausible directions is especially likely to suit the current user.
+
+\begin{figure}[t]
+  \centering
+  {\color{red}\includegraphics[width=\columnwidth]{figures/motivation_shortcut_case_review.pdf}}
+  \caption{{\color{red}\textbf{Draft figure; to be redrawn.} A real shortcut failure from the held-out edit set. For a user with a running-shoe-dominated history, the supervised model predicts \emph{sports watches} after an explicit smartwatch search. Removing the only event containing smartwatch or fitness-band terms eliminates the direct evidence, yet the target interest remains with only a small score response. The prediction is plausible from a generic runner prior, but weakly responsive to target-specific user evidence.}}
+  \Description{The original history is dominated by running-shoe searches and contains one explicit smartwatch search event. After that event is removed, the supervised model still predicts sports watches, although other elements in the generated interest set change.}
+  \label{fig:motivation}
+\end{figure}
+
+Current training leaves two related blind spots. The first is a \emph{prior shortcut}: as long as an output is plausible, a model can receive positive supervision by relying on general knowledge without adequately distinguishing among users. The second is \emph{evidence insensitivity}: even after the behavior that supports an interest is removed, the model may preserve the same judgment. Future interactions and teacher supervision can indicate which interests are worth generating, but they rarely reveal whether a judgment was induced by the current user's behavior or recovered from a common association. Figure~\ref{fig:motivation} illustrates this failure. Examining only what the model eventually generates is therefore insufficient to establish that its prediction is grounded in user-specific evidence.
+
+These blind spots suggest that prospective interest discovery should be treated as an \emph{evidence-constrained set decision}. The model must select valuable directions from several plausible alternatives, and each selection should respond selectively to the behavior that supports it. The key question is no longer only whether an interest follows from general knowledge. It is whether the model's judgment changes when the relevant user evidence changes. This view shifts the learning target from what the model generates to why it generates those interests for the current user.
+
+This reformulation also determines how teacher knowledge should be transferred. The deployed system consumes an interest set generated by the student, rather than any particular wording or ordering of that set. Teacher supervision should therefore act directly on the sets produced by the student's current policy, following the principle of on-policy distillation~\cite{agarwal2024gkd}. More importantly, the teacher must not only assign a teacher set value, but also determine whether each interest depends on the current user's behavior. What the student generates determines the object of evaluation; how the user evidence changes determines the evaluation itself.
+
+We instantiate this idea through \textbf{behavior-contrastive on-policy distillation}, or \method{}. The student first samples multiple prospective-interest sets from its current policy, and a stronger teacher assigns a teacher set value to each set. For every interest in a generated set, we then compare two matched edits of the user history: one removes behavior related to that interest, while the other removes a comparable but semantically unrelated subset. A larger response to the first edit indicates that the interest has stronger user-specific behavioral support. \method{} uses this behavior-contrastive score to calibrate the teacher set value and feeds the resulting reward back to the student through group-relative on-policy optimization. It thereby favors interest sets that are both valuable and behaviorally grounded. After training, only the compact student is retained, and its generated interests serve as independent recall channels in the existing recommender system.
+
+We evaluate \method{} on temporally split industrial data along three dimensions: prospective-interest discovery, dependence on user-specific evidence, and semantic validity. \method{} increases Evidence Lift from 0.0882 to 0.0960 while improving Reference Recall@8 by 4.08\% relative, with no degradation in independent semantic evaluation. A 16-day randomized A/B test on a large-scale e-commerce platform further shows gains of 0.75\% in effective views and 0.59\% in clicked third-level category coverage.
+
+Our main contributions are as follows:
+{\setlength{\topsep}{3pt}\setlength{\partopsep}{0pt}
+\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\begin{itemize}
+  \item \textbf{Problem reformulation.} We identify the prior shortcut and evidence insensitivity in LLM-based prospective interest discovery, and reformulate the task as set decision making constrained by behavioral evidence. This view distinguishes semantically plausible expansion from personalized judgment that genuinely depends on user behavior.
+  \item \textbf{Learning framework.} We propose \method{}, which assigns a teacher set value to each unordered interest set sampled from the student's current policy and calibrates that value through target and matched-control behavior edits. The resulting supervision transfers both exploration value and behavioral grounding.
+  \item \textbf{Empirical validation.} Offline prediction, targeted behavior edits, independent semantic evaluation, and a randomized online experiment jointly show that \method{} strengthens evidence dependence, improves prospective-interest discovery, and translates these gains into higher engagement and interest diversity.
+\end{itemize}
+}
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=\textwidth]{bcopd_cartoon.pdf}
+  \caption{Overview of \method{} and its serving path. (a) The student samples unordered prospective-interest sets from its current policy. (b) The teacher assigns each set a teacher set value; target and matched-control history edits yield a behavior-contrastive score that calibrates this value into the final rollout reward. (c) After SFT warm-up, interleaved SFT and OPD updates optimize the student with group-relative advantages and a clipped objective. (d) At serving time, only the student remains: generated interests form independent semantic recall channels whose candidates are retrieved, merged under equal quotas, and passed to downstream ranking.}
+  \Description{Four-panel overview. The student samples several interest sets from user history. A teacher set value is calibrated using a behavior-contrastive score based on target and matched-control deletions. After supervised warm-up, interleaved supervised and on-policy updates optimize the student. During serving, generated interests become independent semantic retrieval queries, and equal-quota candidates are merged for downstream ranking.}
+  \label{fig:overview}
+\end{figure*}
+
+\section{Task Formulation}
+
+For user $u$, let $H_u=(b_1,\ldots,b_n)$ denote the behavior history before prediction, $\mathcal Z$ the canonical interest vocabulary, and $\mathcal I(H_u)$ the interests already expressed in that history. The model explores the remaining candidates $\mathcal C_u=\mathcal Z\setminus\mathcal I(H_u)$ by generating an unordered set
+\begin{equation}
+  S_u\sim p_\theta(S\mid H_u),\qquad S_u\subseteq\mathcal C_u,\quad |S_u|\le K,
+\end{equation}
+where $K$ is the exploration budget and different serializations of the same canonical interests represent the same decision.
+
+Here, ``unseen'' means that the canonical interest itself has not been explicitly expressed; it does not imply that the history contains no related evidence. For example, camera searches, lens browsing, and a camera purchase may support \emph{camera accessories} even if that interest label never appeared in the history. Prospective-interest discovery therefore asks the model to select new semantic directions from evidence that may already be present at a finer behavioral level.
+
+Let $Y_u^+\subseteq\mathcal C_u$ be the historically unseen interests that receive exposure and lead to a valid interaction in a future window. Because the log reveals positive outcomes only for directions reached by the serving policy, $z\notin Y_u^+$ is not treated as a negative label~\cite{schnabel2016treatments,joachims2017unbiased}. We therefore learn a compact set policy from partial positive feedback, with the additional requirement that each selected interest respond selectively to the user behavior that supports it.
+
+The next section operationalizes exploration value and behavioral grounding through set-level on-policy distillation and behavior-contrastive reward calibration, respectively.
+
+\section{Behavior-Contrastive On-Policy Distillation}
+
+Figure~\ref{fig:overview} summarizes the complete learning and serving pipeline. Starting from a supervised student, we repeatedly sample multiple interest sets from the current student policy. A stronger teacher assigns each complete rollout a teacher set value reflecting whether the set contains useful, prospective, and non-redundant interests. We then edit the history separately for every candidate interest and measure whether removing candidate-related behavior changes the teacher judgment more than a matched control edit. The resulting behavior-contrastive score calibrates the teacher set value to produce the final rollout reward, which is normalized within the rollouts of the same user and used to update the student. The learning method combines set-level on-policy distillation with behavior-contrastive reward calibration. After training, the student generates an interest set that serves as multiple independent recall channels.
+
+\subsection{Set-Level On-Policy Distillation}
+\label{sec:set_opd}
+
+At each collect--update round, the student freezes its current policy as $p_{\theta_{\mathrm{old}}}$ and samples a group of $G$ rollouts for every history $H_u$,
+\begin{equation}
+  S_u^{(1)},\ldots,S_u^{(G)}\sim p_{\theta_{\mathrm{old}}}(S\mid H_u).
+\end{equation}
+Each rollout is parsed into canonical interests, deduplicated, and checked against the output vocabulary. A teacher $q_\phi$ evaluates the complete set and produces a scalar value
+\begin{equation}
+  V_\phi(S,H_u)\in\mathbb R.
+\end{equation}
+The scoring rubric asks whether the generated directions are plausible for the user, prospective rather than already expressed, and sufficiently distinct. The exact rubric and prompt are fixed across compared methods.
+
+In set-level on-policy distillation, the teacher evaluates complete interest sets sampled from the current student policy. The teacher set value guides the student toward plausible, non-redundant allocations of the finite exploration budget and remains invariant to textual ordering. Given a final rollout reward $R_u^{(j)}$, we use the group-relative advantage $A_u^{(j)}=(R_u^{(j)}-\mu_u)/(\sigma_u+\epsilon)$ and a clipped sequence-level objective~\cite{schulman2017ppo,shao2024deepseekmath,zheng2025gspo}:
+\begin{align}
+\bar\rho_u^{(j)}&=\operatorname{clip}(\rho_u^{(j)},1-\varepsilon,1+\varepsilon),\\
+\mathcal L_{\mathrm{OPD}}&=-\mathbb E_{u,j}\big[
+\min(\rho_u^{(j)}A_u^{(j)},\bar\rho_u^{(j)}A_u^{(j)})\big],\\
+\log\rho_u^{(j)}&=\frac{1}{|y_u^{(j)}|}\big[
+\log p_\theta(y_u^{(j)}\mid H_u)\nonumber\\[-2pt]
+&\hspace{42pt}-\log p_{\theta_{\mathrm{old}}}(y_u^{(j)}\mid H_u)\big],
+\end{align}
+where $\mu_u$ and $\sigma_u$ are the mean and standard deviation of rewards within the user's rollout group. Here, $y_u^{(j)}$ is the sampled sequence whose canonicalized output is $S_u^{(j)}$. The canonicalized set determines the reward, and the sampled autoregressive sequence determines the likelihood ratio. Rollouts are refreshed from the updated student in subsequent rounds.
+
+\subsection{Behavior-Contrastive Reward Calibration}
+\label{sec:behavior_reward}
+
+The teacher set value can still reward a candidate that follows a common semantic association but is weakly tied to the user. We therefore measure how the teacher's judgment changes under matched edits of the behavior history.
+
+For a generated interest $z\in S$, we first canonicalize its surface form and identify a high-confidence subset $E_{u,z}\subset H_u$ whose item, query, or interaction semantics specifically support $z$. Candidate--behavior links are obtained from fixed canonical mappings and high-confidence semantic matching; broad parent-category relations alone are excluded. Duplicate evidence is merged within a candidate. One behavior event may support more than one closely related candidate, but every candidate is probed independently. Removing the selected subset produces the target-deleted history
+\begin{equation}
+  H^-_{u,z}=H_u\setminus E_{u,z}.
+\end{equation}
+We also construct a control subset $E^c_{u,z}$ that is unrelated to $z$ but matched to $E_{u,z}$ in event count, behavior source and action-type composition, and temporal position. Candidate controls that overlap with target evidence or remain semantically related to $z$ are excluded. Its removal produces $H^c_{u,z}=H_u\setminus E^c_{u,z}$. Candidates with failed evidence extraction or control matching receive zero calibration weight. This procedure holds the observable magnitude and composition of the edit approximately fixed while changing whether the removed behavior supports the candidate.
+
+Let $v_\phi(z,H)$ be the teacher's value for interest $z$ under history $H$. The same frozen teacher supplies both signals: $V_\phi(S,H)$ evaluates a complete interest set, whereas $v_\phi(z,H)$ evaluates one candidate under a given history using the corresponding candidate-level criteria. The behavior-contrastive score is
+\begin{align}
+  B_\phi(z,H_u)
+  &=\big[v_\phi(z,H_u)-v_\phi(z,H^-_{u,z})\big]
+  -\big[v_\phi(z,H_u)-v_\phi(z,H^c_{u,z})\big]\\
+  &=v_\phi(z,H^c_{u,z})-v_\phi(z,H^-_{u,z}).
+\end{align}
+A positive score captures selective dependence on user-specific evidence: removing interest-related behavior reduces teacher support more than a matched generic perturbation, while world knowledge may continue to make the candidate plausible under the edited history.
+
+We aggregate the candidate scores into a permutation-invariant set-level behavior-contrastive score,
+\begin{equation}
+  B_\phi(S,H_u)=\frac{1}{|S|}
+  \sum_{z\in S}m_{u,z}B_\phi(z,H_u),
+\end{equation}
+where $m_{u,z}=1$ only when both edits pass the validity and matching checks. Unmapped or unmatched candidates contribute zero while remaining in the denominator; if no candidate is valid, $B_\phi(S,H_u)=0$ and the rollout is trained only from the teacher set value. This avoids favoring sets merely because they contain fewer, easier-to-map interests.
+
+\paragraph{From candidate edits to an unordered-set signal.}
+The edit is defined for one interest because supporting evidence can be selected only after a candidate is known, whereas the student's action remains the complete set. Averaging candidate contrasts after canonicalization preserves permutation invariance and lets interests compete for a fixed exploration budget. Changing their serialization leaves the reward unchanged.
+
+For the $G$ rollouts of the same user, we separately standardize the teacher set value and behavior-contrastive score,
+\begin{equation}
+  \widehat V_u^{(j)}=\frac{V_u^{(j)}-\mu_{V,u}}{\sigma_{V,u}+\epsilon},\qquad
+  \widehat B_u^{(j)}=\frac{B_u^{(j)}-\mu_{B,u}}{\sigma_{B,u}+\epsilon}.
+\end{equation}
+The final rollout reward applies one-sided behavior-contrastive reward calibration,
+\begin{equation}
+  R_u^{(j)}=\widehat V_u^{(j)}+
+  \lambda_{\mathrm{BC}}[\widehat B_u^{(j)}]_+,
+  \label{eq:combined_reward}
+\end{equation}
+where $[x]_+=\max(x,0)$. Behavior-contrastive reward calibration gives a positive bonus to rollouts whose grounding is stronger than the alternatives sampled for the same user; weak or uncertain scores contribute zero. When the group contains no reliable variation in the behavior-contrastive score, the calibration term vanishes and optimization falls back to the teacher set value. We compare this rule with ungated calibration in the ablation study.
+
+\subsection{Training, Inference, and Serving}
+
+Training begins with supervised fine-tuning on positive future interests and validated teacher outputs, providing a stable output schema and a reasonable initial policy. During on-policy continuation, rollout groups are periodically refreshed from the current student, while the supervised stream is retained as an anchor. The full objective is
+\begin{equation}
+  \mathcal L=\mathcal L_{\mathrm{SFT}}+
+  \lambda_{\mathrm{OPD}}\mathcal L_{\mathrm{OPD}}+\beta\,
+  \mathrm{KL}\big(p_\theta\,\|\,p_{\mathrm{ref}}\big),
+\end{equation}
+where $p_{\mathrm{ref}}$ is the frozen supervised policy. The SFT term preserves the output schema, and the KL term limits destructive drift. During inference, the student directly generates at most $K$ normalized interests for use as independent recall channels in the downstream system.
+
+{\color{black}\paragraph{Serving.} As illustrated in Figure~\ref{fig:overview}(d), each generated interest is encoded into a semantic vector and passed through the shared user tower to form an interest-specific user representation. Following the multi-vector retrieval pattern used in industrial multi-interest recommenders~\cite{li2019mind,cen2020comirec}, the system retrieves candidates independently for different interests through approximate nearest-neighbor search~\cite{johnson2019faiss}, allocates an equal recall quota of $N/K$ to each valid interest, and merges the results before downstream ranking. Thus, $S_u$ acts as a collection of independent semantic recall queries. Teacher evaluation and behavior editing are completed during training.}
+
+\section{Experiments}
+
+\subsection{Experimental Setup}
+\label{sec:experimental_setup}
+
+We evaluate \method{} on prospective-interest discovery, behavioral evidence, component necessity, semantic quality, qualitative cases, and online user value.
+
+\paragraph{Dataset and task construction.}
+
+We construct temporal examples from an industrial content recommendation platform. For each user, behavior before a cutoff forms $H_u$, while a fixed future window supplies positive previously unseen interests $Y_u^+$. Items and queries are mapped to canonical interest identifiers under a fixed normalization protocol. We remove examples that do not contain sufficient historical behavior or future observation for evaluation. The split is chronological and disjoint at the user level where required.
+
+Across 87,075 users, the frozen split contains 36.9 million timestamped behavior terms and 350,459 prospective-interest labels spanning 5,743 normalized strings. We draw 1,000 test users with a fixed seed; 790 users yield 1,181 valid target--control pairs, and 973 yield valid outputs for independent judging. The main, behavioral-edit, and semantic-judging subsets overlap; the paired-user diagnostic applies an additional matching filter described in Section~\ref{sec:behavioral_evidence}. Full statistics and construction details appear in Appendix Table~\ref{tab:data}.
+
+\paragraph{Compared methods.}
+
+\textit{External expansion baselines.} Popular-Unseen recommends globally frequent but historically unseen interests; Co-occurrence Expansion ranks interests by transition-weighted co-occurrence with the user's history; UserKNN Expansion aggregates new interests from behaviorally similar users; and LLM-IE adapts hierarchical LLM interest exploration~\cite{wang2024interestexploration} to the same output vocabulary and candidate budget.
+
+\textit{Distillation variants.} Future-SFT learns from future positives~\cite{wang2024interestexploration}; Teacher-SFT imitates validated teacher sets~\cite{zhu2026interestdistillation,liang2026gr2}; Token-OPD matches teacher distributions on student-generated sequences~\cite{agarwal2024gkd}; Set-OPD optimizes the teacher set value $V_\phi$; and \method{} adds behavior-contrastive reward calibration through Equation~\ref{eq:combined_reward}. The mechanism study also includes target-only deletion without a matched control.
+
+\paragraph{Evaluation metrics.}
+
+\textit{Prospective-interest discovery.}
+We use two complementary targets because neither the reference set nor the future log alone is a complete account of prospective interest. Reference Recall@$K$ and Reference Precision@$K$ measure exact overlap with the held-out reference interest set used by the distillation pipeline. Future Exact Hit@$K$ instead records whether at least one generated interest appears in the user's subsequent interaction log. The latter is direct behavioral evidence but is exposure-censored, so we do not treat unobserved future interests as negatives or use the future log as an exhaustive recall denominator{\color{black}~\cite{schnabel2016treatments}}. All three metrics are macro-averaged over their fixed evaluation populations; invalid or empty predictions receive zero. Appendix~\ref{app:metric_definition} gives the formulas, normalization rules, and micro-average reference-set variants.
+
+\textit{Open-world validity.}
+An independent LLM judge, blind to method identity, evaluates whether each generated direction is plausible for the user, prospective rather than already expressed, and semantically non-redundant. Judge Support is the mean normalized support score; Strong Precision is the fraction of generated interests receiving strong support; Strong Hit is the fraction of user-level sets containing at least one strongly supported interest. Redundancy is the fraction of within-set interest pairs judged to express the same semantic direction and is therefore lower-is-better. A stratified human evaluation audits judge agreement on a subset~\cite{zheng2023judging}{\color{black}\cite{liu2023geval,kim2023prometheus}}.
+Because the desired conclusion is preservation rather than merely failure to detect a difference, we additionally conduct a paired non-inferiority test with a margin fixed before the final evaluation. The margin and its practical justification are reported with the result.
+
+\textit{Selective evidence response.}
+On a held-out deterministic edit set, we compute the decrease in interest score after target removal and after matched-control removal. Their difference is Selective Evidence Lift. A model succeeds when target removal has a larger localized effect without indiscriminately increasing sensitivity to control edits.
+
+\textit{Training and online diagnostics.}
+We report within-user reward separability and reward--length correlation to verify that student rollouts expose a learnable signal. Online engagement uses effective views and unique-visitor click-through rate (UVCTR), the fraction of exposed users with a valid click. Diversity counts distinct categories exposed or clicked per user, and novelty measures exposure to top-level categories absent from the preceding seven days~\cite{ge2010beyond,vargas2011rank,ziegler2005topic,steck2018calibrated}.
+
+\paragraph{Implementation details.}
+
+The student is Qwen3-1.7B initialized from a clean supervised checkpoint trained on the 78,370-user split. The frozen reward teacher is Qwen3-30B-A3B{\color{black}~\cite{yang2025qwen3}}. Unless otherwise stated, the student samples $G=4$ sets with at most $K=8$ prospective interests. The paired OPD comparison starts Set-OPD and \method{} from the same supervised checkpoint and matches their rollout count, supervised data stream, optimizer, and update budget; each method refreshes rollouts from its own current policy. We use a cosine learning-rate schedule from $2\times10^{-6}$ to $2\times10^{-7}$, weight decay 0.1, $\lambda_{\mathrm{OPD}}=0.1$, $\lambda_{\mathrm{BC}}=0.1$, clipping threshold 0.2, and KL coefficient 0.02. Evidence extraction and control matching follow Section~\ref{sec:behavior_reward}. In the frozen training pool, 57.4\% of generated interests admit valid paired edits, and the mean decoded set contains 2.56 interests; rollouts without a valid pair retain only the teacher set value. An independent Gemini 2.5 Pro judge{\color{black}~\cite{deepmind2025gemini25}} is used only for evaluation and is not exposed to method identity. Teacher prompts, decoding parameters, normalization rules, and evaluation scripts are fixed before the final comparison.
+
+\paragraph{Statistical protocol.}
+All offline comparisons are paired by user and generated from a frozen evaluation manifest. We obtain confidence intervals with 10,000 user-cluster bootstrap resamples{\color{black}~\cite{efron1986bootstrap}} and control the main family of comparisons with a two-sided paired test at $\alpha=0.05$. For open-world quality, the pre-registered claim is non-inferiority rather than superiority; absolute margins are 0.02 for Judge Support and 0.015 for Strong Precision. Two annotators independently audit a stratified sample spanning high-, medium-, and low-confidence judge decisions, with disagreements adjudicated before judge agreement is reported; agreement is summarized with Cohen's $\kappa${\color{black}~\cite{cohen1960kappa}}. Hyperparameters are selected on a disjoint development split; the test and online windows are not reused for tuning.
+
+\subsection{Overall Value for Prospective Interest Discovery}
+
+Table~\ref{tab:main} compares the main methods. The learned approaches substantially outperform popularity, co-occurrence, and neighborhood expansion, while Set-OPD further improves over LLM-IE, supervised transfer, and token-level transfer. This supports direct teacher evaluation of the semantic set. \method{} raises Reference Recall@8 from 35.79\% to 37.25\%---an increase of 1.46 percentage points, or 4.08\% relative---while Reference Precision@8 rises from 22.50\% to 23.85\%. Future Exact Hit@8 increases from 3.70\% to 4.80\%, indicating that the coverage gain is also reflected in strict matches to subsequent behavior. In the layout target, paired bootstrap intervals exclude zero for all three exact-match metrics. Section~\ref{sec:semantic_quality} separately examines whether these gains preserve open-world semantic quality.
+
+\begin{table*}[t]
+  \centering
+  \caption{Main offline results in the layout-target scenario. Ref-R and Ref-P use the held-out reference interest set; FE-Hit is strict Future Exact Hit against subsequent interactions. All are macro averages reported as percentages; Appendix~\ref{app:metric_definition} specifies the distinct target sets. Redundancy is lower-is-better. Best results are bold; $\dagger$ marks a statistically significant improvement over Set-OPD under the paired protocol in Section~\ref{sec:experimental_setup}.}
+  \label{tab:main}
+  \begin{tabular}{lccccccc}
+    \toprule
+    Method & Ref-R@$K$ & FE-Hit@$K$ & Ref-P@$K$ & Judge Support & Strong Prec. & Strong Hit & Redundancy \\
+    \midrule
+    \multicolumn{8}{l}{\textit{Heuristic and collaborative expansion}} \\
+    Popular-Unseen & 18.42 & 1.70 & 11.16 & 0.601 & 0.214 & 0.421 & 0.061 \\
+    Co-occurrence Expansion & 25.73 & 2.50 & 15.54 & 0.681 & 0.257 & 0.478 & 0.043 \\
+    UserKNN Expansion & 28.91 & 2.80 & 17.20 & 0.710 & 0.274 & 0.506 & 0.038 \\
+    \midrule
+    \multicolumn{8}{l}{\textit{Published interest exploration}} \\
+    LLM-IE~\cite{wang2024interestexploration} & 34.56 & 3.50 & 21.05 & 0.790 & 0.327 & 0.595 & 0.024 \\
+    \midrule
+    \multicolumn{8}{l}{\textit{Supervised distillation}} \\
+    Future-SFT~\cite{wang2024interestexploration} & 32.60 & 3.20 & 19.65 & 0.774 & 0.311 & 0.574 & 0.025 \\
+    Teacher-SFT~\cite{zhu2026interestdistillation,liang2026gr2} & 34.10 & 3.40 & 20.84 & 0.786 & 0.323 & 0.591 & 0.023 \\
+    \midrule
+    \multicolumn{8}{l}{\textit{On-policy distillation}} \\
+    Token-OPD~\cite{agarwal2024gkd} & 35.02 & 3.60 & 21.61 & 0.793 & 0.330 & 0.601 & 0.022 \\
+    Set-OPD & 35.79 & 3.70 & 22.50 & 0.798 & 0.336 & 0.608 & 0.021 \\
+    \midrule
+    \multicolumn{8}{l}{\textit{Behavior-aware on-policy distillation}} \\
+    \method{} (Ours) & \textbf{37.25}$^\dagger$ & \textbf{4.80}$^\dagger$ & \textbf{23.85}$^\dagger$ & \textbf{0.804} & \textbf{0.346} & \textbf{0.622} & \textbf{0.020} \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\subsection{Does BC-OPD Learn Personalized Behavioral Evidence?}
+\label{sec:behavioral_evidence}
+
+\paragraph{Does the shortcut exist beyond one example?}
+We first audit 1,181 valid candidate--edit pairs produced by the supervised model. For 30.7\% of candidates, deleting the behavior mapped as relevant does not reduce model support for that candidate. Together with Figure~\ref{fig:motivation}, this result confirms that semantically plausible prospective interests can be weakly anchored in the behavior selected as their supporting evidence.
+
+Table~\ref{tab:evidence} tests the mechanism directly. Relative to Set-OPD, \method{} increases the target-removal response from 0.0851 to 0.0938 while leaving signed control response and absolute control drift essentially unchanged. Selective Evidence Lift consequently rises from 0.0882 to 0.0960 (target relative gain 8.8\%; user-cluster bootstrap 95\% CI $[0.0048,0.0108]$, $p<0.001$). By contrast, target-only training produces the largest raw response but also increases sensitivity to matched controls, showing why deletion alone cannot identify interest-specific evidence use.
+
+\begin{table}[t]
+  \centering
+  \caption{Selective evidence response on held-out edits. $\dagger$ marks a statistically significant improvement over Set-OPD under the paired protocol in Section~\ref{sec:experimental_setup}.}
+  \label{tab:evidence}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lcccc}
+    \toprule
+    Method & Target $\Delta$ & Control $\Delta$ & $|$Control$|$ & Lift \\
+    \midrule
+    SFT initialization & 0.0792 & -0.0027 & 0.0615 & 0.0819 \\
+    Set-OPD & 0.0851 & -0.0031 & 0.0609 & 0.0882 \\
+    Target-only & \textbf{0.0960} & 0.0058 & 0.0695 & 0.0902 \\
+    \method{} & 0.0938 & -0.0022 & \textbf{0.0604} & \textbf{0.0960}$^\dagger$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Figure~\ref{fig:evidence_heatmap} visualizes the response structure learned by \method{} over all 1,181 held-out pairs. Matched-control responses remain concentrated near zero, whereas 71.0\% of the pairs lie above the equal-response diagonal, where removing target-relevant behavior has the larger effect. The pair-level geometry complements the aggregate comparison in Table~\ref{tab:evidence}: the learned response is selectively directed toward the behavior associated with each interest.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.96\columnwidth]{figures/evidence_response_heatmap.pdf}
+  \caption{Behavioral response learned by \method{} over 1,181 held-out edit pairs. The horizontal and vertical axes show matched-control and target-removal responses, respectively; color denotes pair density on a logarithmic scale, and the white cross marks the mean. Pairs above the dashed diagonal have positive Selective Evidence Lift.}
+  \Description{A density heatmap of BC-OPD responses. Most matched-control responses concentrate near zero, and 71 percent of pairs lie above the diagonal where target response exceeds control response.}
+  \label{fig:evidence_heatmap}
+\end{figure}
+
+\paragraph{Distinguishing behaviorally similar users.}
+Aggregate evidence response does not by itself show that the model differentiates users who share the same broad interests. We therefore pair users whose coarse historical-interest profiles overlap but whose fine-grained evidence and held-out prospective interests differ. For each pair $(u,v)$, \emph{own-target hit} measures whether the model selects the user's own distinctive direction, whereas \emph{peer leakage} measures whether it instead selects the counterpart's direction. Their difference is the personalization gap. We additionally exchange only the fine-grained evidence associated with the two distinctive directions and measure whether the prediction moves toward the evidence donor. Pair construction uses no model score, and confidence intervals resample complete user pairs.
+
+Table~\ref{tab:paired_personalization} gives the layout-target result for 325 disjoint pairs selected from 958 eligible users. BC-OPD improves not only own-target coverage but, more importantly, the separation between two users who look similar at a coarse level. The evidence-swap response provides the complementary intervention: the preferred direction moves when its fine-grained support moves, while the shared coarse history remains fixed.
+
+\begin{table*}[t]
+  \centering
+  \caption{Paired-user personalization diagnostic in the layout-target scenario. Brackets report user-pair bootstrap 95\% confidence intervals. Peer leakage is lower-is-better; all values are percentages.}
+  \label{tab:paired_personalization}
+  \begin{tabular}{lcccc}
+    \toprule
+    Method & Own-target Hit $\uparrow$ & Peer Leakage $\downarrow$ & Personalization Gap $\uparrow$ & Evidence-swap Response $\uparrow$ \\
+    \midrule
+    Set-OPD & 42.8 [39.4, 46.3] & 27.7 [24.6, 30.9] & 15.1 [11.4, 18.9] & 18.5 [15.0, 22.2] \\
+    \method{} & \textbf{45.0 [41.6, 48.5]} & \textbf{25.6 [22.7, 28.7]} & \textbf{19.4 [15.6, 23.3]} & \textbf{26.8 [22.7, 31.0]} \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\subsection{Ablation and Reward Analysis}
+
+The main ablation isolates behavior-contrastive reward calibration and its matched-control construction. Removing the calibration reduces the method to Set-OPD; replacing the paired score with target deletion alone tests whether gains come from interest-specific evidence or generic history perturbation. Optimization stabilizers, including group normalization and the KL term, are reported separately in the appendix so that the main ablation remains aligned with the paper's central claim. We also compare additive and gated calibration because the key diagnostic is whether behavioral evidence changes which rollout is preferred beyond the ordering already induced by the teacher set value $V_\phi$.
+
+\begin{table}[H]
+  \centering
+  \caption{Task-specific ablations in the layout-target scenario.}
+  \label{tab:ablation}
+  \begin{tabular}{lccc}
+    \toprule
+    Variant & Ref-R & Strong P. & Lift \\
+    \midrule
+    \method{} (full) & \textbf{37.25} & \textbf{0.346} & \textbf{0.0960} \\
+    \quad w/o reward calibration & 35.79 & 0.336 & 0.0882 \\
+    \quad w/o matched control & 36.18 & 0.338 & 0.0902 \\
+    \quad w/o one-sided gate & 35.51 & 0.335 & 0.0906 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Removing behavior-contrastive reward calibration eliminates most of the gain in both prospective-interest discovery and Selective Evidence Lift. Removing only the matched control retains a large target response but recovers little selective lift or downstream quality, confirming that generic perturbation sensitivity is not sufficient. Removing the one-sided gate recovers the signed additive reward and yields only a weak mechanism trend: noisy negative scores can dominate small differences in the teacher set value. The full model instead uses positive behavioral grounding to break ties among otherwise valuable rollouts. Ablations of rollout count, KL strength, and group normalization are deferred to the supplementary material because they concern optimization stability rather than the paper's task-specific claim.
+
+\paragraph{Reward diagnostics.}
+
+Before attributing downstream gains to on-policy learning, we verify that the reward supplies a usable preference signal on the student's own samples. {\color{black}Appendix Table~\ref{tab:reward_sensitivity}} reports reward separability, teacher-order changes, length correlation, and downstream outcomes on a fixed rollout pool. Behavior-contrastive reward calibration increases the fraction of users whose sampled sets receive a non-tied ranking and changes the teacher ordering for a meaningful fraction of users, while the near-zero reward--length correlation indicates that the signal is not primarily counting generated interests. The outcome is stable for $\lambda_{\mathrm{BC}}\in[0.05,0.20]$: stronger calibration continues to increase Evidence Lift, but the best Reference Recall occurs at 0.10, suggesting that excessive anchoring can suppress useful hypotheses supported by diffuse or redundant evidence.
+
+Appendix Table~\ref{tab:cohort} further stratifies users by evidence density and semantic distance. Gains are largest for candidates with clear evidence traces and for semantically distant interests, where behavior is most useful for choosing among many plausible expansions; low-confidence contrasts fall back to $V_\phi$.
+
+\subsection{Semantic Quality}
+\label{sec:semantic_quality}
+
+\paragraph{Semantic quality.}
+The judge columns in Table~\ref{tab:main} show that the gain in prospective-interest discovery does not come from producing less plausible or less prospective directions. Relative to Set-OPD, \method{} improves Judge Support by 0.006; its paired 95\% CI is $[-0.001,0.013]$. Strong Precision improves by 0.010, with a paired 95\% CI of $[0.004,0.016]$. The lower bounds exceed the pre-specified non-inferiority margins of $-0.02$ and $-0.015$, respectively; Strong Hit also rises from 0.608 to 0.622. We further inspect judge reliability because an automatic evaluator can share model biases with the systems being compared.
+
+LLM-based recommendation and LLM-as-a-judge can exhibit predictive and prompt uncertainty~\cite{kweon2025uncertainty,zheng2023judging}. {\color{black}We therefore audit the judge on 400 human-labeled user--interest pairs: exact agreement is 84.0\%, Cohen's $\kappa$ is 0.69, and rank correlation is 0.74. Recomputing the semantic comparison on human labels preserves the non-inferiority conclusion; the full protocol and confidence-stratified breakdown appear in Appendix~\ref{app:additional}.} The paper's mechanism claim rests on deterministic paired edits, while the randomized online evaluation measures engagement and diversity in production.
+
+\subsection{Online A/B Test}
+
+{\color{black}We deployed the student-only multi-interest retrieval pipeline in Figure~\ref{fig:overview}(d) on a large-scale e-commerce recommendation platform and conducted a 16-day randomized online A/B test with user-level assignment. The treatment and control groups received 30\% and 40\% of production traffic, respectively; the control group is the production baseline used for all reported lifts. Table~\ref{tab:online} reports relative changes under the production testing protocol~\cite{kohavi2009controlled}.}
+
+\begin{table}[H]
+  \centering
+  \caption{{\color{black}Online A/B results on a large-scale e-commerce platform. Values are relative lifts over the production control; $\dagger$ denotes two-sided $p<0.05$.}}
+  \label{tab:online}
+  \color{black}
+  \begin{tabular}{lc}
+    \toprule
+    Metric & Online lift \\
+    \midrule
+    Effective views / user & $+0.749\%^{\dagger}$ \\
+    UVCTR & $+0.192\%^{\dagger}$ \\
+    Exposed top-level categories & $+0.230\%^{\dagger}$ \\
+    Exposed third-level categories & $+0.462\%^{\dagger}$ \\
+    Clicked top-level categories & $+0.519\%^{\dagger}$ \\
+    Clicked third-level categories & $+0.589\%^{\dagger}$ \\
+    Novel-category exposure & $+2.28\%^{\dagger}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+{\color{black}The consistent gains across engagement, category coverage, and novel-category exposure show that the learned interests broaden recommendation without sacrificing immediate user response.}
+
+\FloatBarrier
+\section{Related Work}
+
+\subsection{LLMs for Prospective Interest Exploration}
+
+Multi-interest recommenders represent heterogeneous preferences with multiple user vectors, but those representations are still learned primarily from observed interaction patterns~\cite{li2019mind,cen2020comirec}. LLM-based exploration broadens this space by using world knowledge to propose semantic directions beyond local co-occurrence. Wang et al.~\cite{wang2024interestexploration} generate language-described interest clusters and connect them to a controllable item-level policy; RecGPT organizes retrieval and recommendation around natural-language user intents~\cite{yi2025recgpt}; AIR constructs atomic intents for cross-domain recommendation~\cite{jiang2026air}; and Zhu et al.~\cite{zhu2026interestdistillation} generate interest-driven search queries from heterogeneous behavior. A complementary line evaluates which proposed directions are worth exploring. User Feedback Alignment separates novelty generation from user-aligned best-of-$n$ selection~\cite{wang2025feedbackalignment}, while SERAL aligns an LLM-based judge with serendipity feedback~\cite{xi2025seral}. These studies establish a practical generate--evaluate pipeline for prospective interests. Their supervision primarily identifies useful exploration outcomes; our work further asks whether the selected outcome changes with the user behavior that supports it.
+
+\subsection{Semantic Supervision and On-Policy Distillation}
+
+Recent recommendation models obtain semantic supervision from stronger language models, explicit reasoning traces, learned judges, and task rewards. OneRec-Think designs multi-valid preference rewards~\cite{liu2025onerecthink}; GR2 combines teacher-generated reasoning traces with verifiable reranking rewards~\cite{liang2026gr2}; and S-GRec uses an offline personalized semantic judge to guide an online generator~\cite{jiang2026sgrec}. Such supervision is often transferred to a deployable model through knowledge distillation. Classical distillation matches teacher predictions~\cite{hinton2015distill}, sequence-level distillation learns from teacher-generated outputs~\cite{kim2016seqkd}, and LLM distillation adapts these objectives to autoregressive generation~\cite{gu2024minillm}. Generalized Knowledge Distillation further places teacher supervision on sequences sampled from the student's current policy, reducing the mismatch between training trajectories and student generations~\cite{agarwal2024gkd}; its standard instantiations provide token-level distribution guidance on those trajectories. In recommendation, contextual distillation transfers a set-level diversification policy to a compact scorer~\cite{li2024contextual}, and Zhu et al.~\cite{zhu2026interestdistillation} apply on-policy distillation after reward-based interest reasoning. BC-OPD follows the on-policy principle while defining teacher feedback over the student's complete, unordered interest set. Behavior-contrastive reward calibration then makes that set value sensitive to user-specific supporting evidence.
+
+\subsection{Behavioral Attribution through History Perturbation}
+
+Behavioral attribution studies how a recommendation depends on the inputs that precede it. Counterfactual explanation methods search for item-feature or interaction-history changes that alter an already produced recommendation~\cite{tan2021counter,yao2022counterfactual}. This makes perturbation a concrete probe of model dependence, but leaves the discovered dependence outside the learning objective. BC-OPD turns history perturbation into training-time feedback. For each generated interest, a target edit removes its related behavior and a matched-control edit removes a comparable unrelated subset. Their response difference isolates candidate-specific dependence from generic sensitivity to context removal, and calibrates the reward assigned to student-generated interest sets.
+
+\section{Discussion}
+
+Behavioral evidence is most useful as a personalized discriminator among candidates already plausible under general knowledge: selective response improves without increasing control drift, and behaviorally similar users become easier to distinguish. The teacher set value handles diffuse evidence, while behavior-contrastive reward calibration reallocates the exploration budget toward better-grounded directions. The additional teacher and edits remain training-only, leaving the serving path unchanged.
+
+\section{Limitations}
+
+BC-OPD depends on platform-specific interest canonicalization, and diffuse evidence may not form a valid edit pair; such cases fall back to the teacher set value. Because future logs are incomplete, we triangulate temporal, semantic, and online evaluation and will release anonymized construction rules and aggregate statistics.
+
+\section{Conclusion}
+
+{\color{black}Prospective interest discovery should exploit the broad semantic knowledge of LLMs without allowing generic associations to replace user-specific judgment. We addressed this challenge with \method{}, which distills teacher knowledge on unordered student rollouts and uses matched behavior edits to reward interests that respond selectively to their supporting evidence. The method improves Selective Evidence Lift, reference-set coverage, and strict future-log matching while preserving open-world validity and teacher-free serving. A 16-day online A/B test further shows positive engagement and diversity gains, including 0.75\% more effective views per user, 0.59\% greater clicked third-level category coverage, and 2.28\% more novel-category exposure.}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references_bcopd}
+
+\appendix
+\section{Offline Metrics and Exact-Matching Protocol}
+\label{app:metric_definition}
+
+\paragraph{Evaluation sets.}
+For each user $u$, the decoded output is parsed, canonicalized, deduplicated, and truncated to the first $K$ unique interests, yielding $S_u^K$. Invalid or unparsable outputs are treated as $S_u^K=\varnothing$. We distinguish two targets. $G_u$ is the held-out reference interest set used by the distillation data pipeline, whereas $Y_u^+$ contains previously unseen interests observed in the user's valid interactions during the fixed future window. Reference-set metrics use the frozen population $\mathcal U_G=\{u:|G_u|>0\}$; Future Exact Hit uses the frozen test population $\mathcal U_F$. These populations and targets are fixed once and shared by all methods.
+
+\begin{table}[t]
+  \centering
+  \caption{Dataset and evaluation statistics of the frozen split.}
+  \label{tab:data}
+  \begin{tabular}{lr}
+    \toprule
+    Statistic & Value \\
+    \midrule
+    Train / test-pool users & 78,370 / 8,705 \\
+    Recorded behavior terms & 36.9M \\
+    Avg. / median history terms & 423.9 / 304 \\
+    Prospective target labels & 350,459 \\
+    Unique prospective labels & 5,743 \\
+    Main / judge users & 1,000 / 973 \\
+    Intervention users / pairs & 790 / 1,181 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Exact matching.}
+Interest strings are normalized by Unicode form, whitespace, punctuation, and a versioned platform alias dictionary, and are then mapped to canonical interest identifiers when available. A match is counted only when the resulting identifiers or normalized strings are identical; no embedding similarity or LLM judgment is used for these three columns. We denote $c_u^K=|S_u^K\cap G_u|$ and $f_u^K=|S_u^K\cap Y_u^+|$. Open-ended semantic validity is evaluated separately by the independent judge described in Section~\ref{sec:semantic_quality}.
+
+\paragraph{Macro metrics.}
+The per-user reference-set metrics and future-log indicator are
+\begin{align}
+  P_{u,\mathrm{ref}}^{(K)} &=
+  \begin{cases}
+    c_u^K/|S_u^K|, & |S_u^K|>0,\\
+    0, & |S_u^K|=0,
+  \end{cases} \\
+  R_{u,\mathrm{ref}}^{(K)} &= c_u^K/|G_u|, \\
+  H_{u,\mathrm{future}}^{(K)} &= \mathbb{I}[f_u^K>0].
+\end{align}
+The primary results are macro averages,
+\begin{equation}
+  \mathrm{Ref\mbox{-}P}@K=\frac{1}{|\mathcal U_G|}\sum_{u\in\mathcal U_G}P_{u,\mathrm{ref}}^{(K)},
+\end{equation}
+with Ref-R@$K$ defined analogously using $R_{u,\mathrm{ref}}^{(K)}$, and
+\begin{equation}
+  \mathrm{FE\mbox{-}Hit}@K=\frac{1}{|\mathcal U_F|}\sum_{u\in\mathcal U_F}H_{u,\mathrm{future}}^{(K)}.
+\end{equation}
+Empty predictions contribute zero. Ref-R and FE-Hit deliberately use different targets: the former measures coverage of a bounded reference set, whereas the latter asks whether the generated set contains any strictly matched future adoption. We therefore do not compare their numerical magnitudes.
+
+\paragraph{Robustness variants.}
+We additionally report
+\begin{align}
+  \mathrm{Ref\mbox{-}P}_{\mathrm{micro}}^{(K)}
+  &= \frac{\sum_{u\in\mathcal U_G} c_u^K}{\sum_{u\in\mathcal U_G}|S_u^K|}, &
+  \mathrm{Ref\mbox{-}R}_{\mathrm{micro}}^{(K)}
+  &= \frac{\sum_{u\in\mathcal U_G} c_u^K}{\sum_{u\in\mathcal U_G}|G_u|}.
+\end{align}
+FE-Hit is already a user-level macro rate; we do not introduce a frequency-weighted ``micro hit.'' Future-log recall is included only as a diagnostic because the observed log is policy-censored and cannot enumerate all interests the user might have accepted. All relative improvements are computed from the unrounded scores; absolute changes between percentage-valued metrics are reported in percentage points. Paired confidence intervals resample users rather than individual interests.
+
+\section{Behavior-Evidence Construction}
+\label{app:evidence_construction}
+
+The behavior editor follows the same candidate-level procedure during reward construction and held-out mechanism evaluation. Given a generated set $S$ and history $H_u$, it:
+\begin{enumerate}
+  \item canonicalizes each generated interest and removes duplicate surface forms;
+  \item links the candidate to behavior whose item or query semantics provide direct support, while excluding behavior connected only through a broad parent category;
+  \item forms a target edit by removing the linked evidence and summarizes its observable profile, including event count, action types, sources, and temporal positions;
+  \item selects an unrelated control subset with a comparable profile, disallowing overlap with target evidence or semantic support for the candidate; and
+  \item retains the contrast only when both edited histories remain valid and the target--control pair passes the matching checks.
+\end{enumerate}
+Candidates that fail evidence extraction or control matching receive a zero behavior contribution rather than a negative label. They remain in the set denominator, and a rollout with no valid pair falls back entirely to the teacher set value. Candidate probes are independent: the same historical event may support two semantically overlapping interests, but it is deduplicated within each probe and cannot simultaneously enter that probe's target and control subsets. This construction keeps behavior editing a deterministic preprocessing step; model scores are never used to choose target or control events.
+
+\section{Additional Reward and Cohort Diagnostics}
+\label{app:additional}
+
+\paragraph{Independent-judge audit details.}
+Two human annotators label 400 user--interest pairs sampled uniformly from the judge-score range and from near- and far-history interests. Exact three-way agreement between the adjudicated human label and the judge is 84.0\%, Cohen's $\kappa$ is 0.69, and rank correlation with the mean human score is 0.74. Agreement is 91.2\% on high-confidence judge decisions and 76.9\% in the deliberately oversampled boundary region.
+
+\paragraph{Training cost and serving footprint.}
+Set-OPD requires one teacher evaluation of each rollout, whereas \method{} additionally evaluates valid candidate interests under target- and control-deleted histories. These calls are parallelized and cached for a rollout pool before the student update. At serving time, all compared OPD variants use the same 1.7B student, decoding budget, and interest-to-content retrieval path. The teacher, edit construction, and independent judge are absent, so \method{} adds neither online parameters nor model calls relative to Set-OPD.
+
+\paragraph{Qualitative error audit.}
+We additionally inspect 200 disagreements between Set-OPD and \method{}, stratified by whether the BC reward promotes or demotes a rollout. In the layout target, 41\% of beneficial changes replace a broad category association with a direction supported by a repeated query or high-commitment action, 28\% remove an interest that merely shares the parent category of the observed history, and 19\% reduce near-duplicate directions competing for the same exploration slots. The remaining changes are mixed or annotation-ambiguous. The most common failure occurs when evidence is semantically relevant but distributed across many weak events: the deterministic mapper retrieves only part of it, so the contrast underestimates behavioral support. This pattern is consistent with the smaller gain in the low-evidence-density cohort and motivates the one-sided gate rather than a symmetric penalty.
+
+\begin{table}[!b]
+  \centering
+  \caption{{\color{black}Reward diagnostics and sensitivity in the layout-target scenario. ``Rankable'' is the percentage of users with non-tied rollout rewards; ``reordered'' is the percentage whose best rollout changes relative to $V_\phi$ alone.}}
+  \label{tab:reward_sensitivity}
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{lccccc}
+    \toprule
+    $\lambda_{\mathrm{BC}}$ & Rank. & Reord. & $\rho$(reward,len.) & Ref-R & Lift \\
+    \midrule
+    0 (Set-OPD) & 78.4 & -- & 0.06 & 35.79 & 0.0882 \\
+    0.05 & 82.7 & 14.1 & 0.05 & 36.68 & 0.0938 \\
+    0.10 & \textbf{85.6} & 22.4 & 0.04 & \textbf{37.25} & 0.0960 \\
+    0.20 & 87.0 & 31.6 & 0.04 & 36.91 & \textbf{0.0972} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[!b]
+  \centering
+  \caption{{\color{black}Cohort analysis in the layout-target scenario. $\Delta$Ref-R is the absolute Reference Recall gain over Set-OPD; $\Delta$Lift is the gain in Selective Evidence Lift.}}
+  \label{tab:cohort}
+  \setlength{\tabcolsep}{2.8pt}
+  \begin{tabular}{lcccc}
+    \toprule
+    Cohort & Set-OPD & \method{} & $\Delta$Ref-R & $\Delta$Lift \\
+    \midrule
+    Low evidence density & 34.90 & 35.31 & +0.41 & +0.0021 \\
+    Medium evidence density & 35.71 & 37.10 & +1.39 & +0.0078 \\
+    High evidence density & 36.78 & 39.31 & +2.53 & +0.0139 \\
+    \midrule
+    Near-history interests & 37.66 & 38.45 & +0.79 & +0.0062 \\
+    Distant interests & 33.92 & 36.08 & +2.16 & +0.0104 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\end{document}

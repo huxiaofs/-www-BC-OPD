@@ -1,0 +1,26 @@
+{
+  "config": {
+    "hyp": "hypothesis_results/scale_full/hypotheses_20260925_162713.csv",
+    "uids_file": "/training-data/www_du_interest/exp/packing_sft/train_uids.txt",
+    "split_before": "2026-05-01",
+    "model": "gemini-2.5-flash-lite",
+    "n_z": 3,
+    "rho_threshold": 0.5,
+    "limit": 100,
+    "random_limit": true,
+    "seed": 20261001
+  },
+  "counts": {
+    "candidates": 201,
+    "evidence_source/collect": 76,
+    "evidence_source/comm": 337,
+    "evidence_source/effclk": 70,
+    "evidence_source/pay": 30,
+    "evidence_source/trans": 334,
+    "invalid_or_unparsed": 73,
+    "strict_control_failure": 29,
+    "users_seen": 100,
+    "valid_without_evidence": 5,
+    "written": 94
+  }
+}

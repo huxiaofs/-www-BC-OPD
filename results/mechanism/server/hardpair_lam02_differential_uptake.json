@@ -1,0 +1,43 @@
+{
+  "scheduled_steps": 152,
+  "scheduled_rows": 678,
+  "scheduled_users": 194,
+  "unscheduled_rows": 3,
+  "reward_correlations": {
+    "advantage": 0.994139051297118
+  },
+  "primary_differential_uptake": {
+    "fixed_effect_slope": 0.00036066398024558614,
+    "ci95": [
+      -0.002699057670722315,
+      0.0033465625177221624
+    ],
+    "top_minus_bottom_gap": 0.00014426559209823443,
+    "top_minus_bottom_ci95": [
+      -0.001064067170023924,
+      0.0013502596765756559
+    ],
+    "pairwise_rank": {
+      "accuracy": 0.5066079295154186,
+      "n_pairs": 454,
+      "ties": 437
+    }
+  },
+  "reward_order_reversals": {
+    "n_users": 25,
+    "n_pairs": 29,
+    "mean_margin": -0.001370106935501096,
+    "pair_accuracy": 0.4482758620689655,
+    "mean_margin_ci95": [
+      -0.0035115935504436407,
+      0.0006823043525219006
+    ]
+  },
+  "preregistered_gate": {
+    "primary": "fixed_effect_slope_ci95_lower_gt_0",
+    "secondary": "reward_reversal_mean_margin_ci95_lower_gt_0",
+    "primary_pass": false,
+    "secondary_pass": false,
+    "decision": "STOP_NO_DIFFERENTIAL_UPTAKE"
+  }
+}

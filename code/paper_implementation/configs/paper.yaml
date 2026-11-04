@@ -1,0 +1,36 @@
+method:
+  name: BC-OPD
+  rollout_group_size: 4
+  max_interests: 8
+  lambda_opd: 0.1
+  lambda_bc: 0.1
+  clip_epsilon: 0.2
+  kl_beta: 0.02
+  reward_epsilon: 1.0e-8
+  one_sided_calibration: true
+
+optimization:
+  learning_rate: 2.0e-6
+  min_learning_rate: 2.0e-7
+  scheduler: cosine
+  weight_decay: 0.1
+  warmup_steps: 4
+  max_sequence_length: 32768
+
+behavior_editing:
+  match_fields: [source, action]
+  match_event_count: true
+  match_temporal_position: true
+  max_control_gap_days: 90
+  exclude_target_overlap: true
+  exclude_semantically_related_controls: true
+  invalid_candidate_weight: 0.0
+
+evaluation:
+  cutoff: 8
+  bootstrap_resamples: 10000
+  bootstrap_unit: user
+  semantic_noninferiority_margin:
+    judge_support: 0.02
+    strong_precision: 0.015
+

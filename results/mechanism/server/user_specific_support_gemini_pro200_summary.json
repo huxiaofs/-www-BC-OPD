@@ -1,0 +1,218 @@
+{
+  "n_paired": 200,
+  "n_changed": 79,
+  "sft": {
+    "count": 2.99,
+    "mean_behavioral_support": 2.0044642857142856,
+    "grounded_precision": 0.8010238095238095,
+    "strong_grounded_precision": 0.6959583333333333,
+    "mean_specificity": 1.483625,
+    "prior_only_rate": 0.21057142857142858,
+    "historical_overlap_rate": 0.27741666666666664,
+    "prospective_grounded_precision": 0.5236071428571428,
+    "cited_evidence_rate": 0.8010238095238095
+  },
+  "bc": {
+    "count": 2.885,
+    "mean_behavioral_support": 2.046119047619048,
+    "grounded_precision": 0.8120238095238095,
+    "strong_grounded_precision": 0.7104940476190477,
+    "mean_specificity": 1.5120595238095238,
+    "prior_only_rate": 0.19189285714285714,
+    "historical_overlap_rate": 0.30864285714285716,
+    "prospective_grounded_precision": 0.5033809523809524,
+    "cited_evidence_rate": 0.8120238095238095
+  },
+  "paired": {
+    "count": {
+      "mean_diff": -0.105,
+      "bootstrap_95ci": [
+        -0.2,
+        -0.01
+      ],
+      "bc_win_rate": 0.095,
+      "tie_rate": 0.695
+    },
+    "mean_behavioral_support": {
+      "mean_diff": 0.0416547619047619,
+      "bootstrap_95ci": [
+        -0.026650148809523815,
+        0.1104958333333333
+      ],
+      "bc_win_rate": 0.175,
+      "tie_rate": 0.7
+    },
+    "grounded_precision": {
+      "mean_diff": 0.011000000000000001,
+      "bootstrap_95ci": [
+        -0.011744196428571428,
+        0.03376279761904761
+      ],
+      "bc_win_rate": 0.125,
+      "tie_rate": 0.765
+    },
+    "strong_grounded_precision": {
+      "mean_diff": 0.014535714285714287,
+      "bootstrap_95ci": [
+        -0.012369345238095237,
+        0.041977083333333325
+      ],
+      "bc_win_rate": 0.165,
+      "tie_rate": 0.72
+    },
+    "mean_specificity": {
+      "mean_diff": 0.02843452380952381,
+      "bootstrap_95ci": [
+        -0.017697916666666664,
+        0.07681041666666667
+      ],
+      "bc_win_rate": 0.16,
+      "tie_rate": 0.72
+    },
+    "prior_only_rate": {
+      "mean_diff": -0.01867857142857143,
+      "bootstrap_95ci": [
+        -0.042208333333333334,
+        0.002863244047619044
+      ],
+      "bc_win_rate": 0.105,
+      "tie_rate": 0.76
+    },
+    "historical_overlap_rate": {
+      "mean_diff": 0.031226190476190477,
+      "bootstrap_95ci": [
+        0.0034166666666666677,
+        0.06009672619047617
+      ],
+      "bc_win_rate": 0.14,
+      "tie_rate": 0.79
+    },
+    "prospective_grounded_precision": {
+      "mean_diff": -0.020226190476190477,
+      "bootstrap_95ci": [
+        -0.052584226190476195,
+        0.010339732142857135
+      ],
+      "bc_win_rate": 0.13,
+      "tie_rate": 0.72
+    },
+    "cited_evidence_rate": {
+      "mean_diff": 0.011000000000000001,
+      "bootstrap_95ci": [
+        -0.011648958333333334,
+        0.033756696428571424
+      ],
+      "bc_win_rate": 0.125,
+      "tie_rate": 0.765
+    }
+  },
+  "changed_subset": {
+    "n_paired": 79,
+    "n_changed": 79,
+    "sft": {
+      "count": 3.5822784810126582,
+      "mean_behavioral_support": 1.8705997588908982,
+      "grounded_precision": 0.7533604581072936,
+      "strong_grounded_precision": 0.6362115732368897,
+      "mean_specificity": 1.367781796262809,
+      "prior_only_rate": 0.25911693791440626,
+      "historical_overlap_rate": 0.27420132610006026,
+      "prospective_grounded_precision": 0.47915913200723326,
+      "cited_evidence_rate": 0.7533604581072936
+    },
+    "bc": {
+      "count": 3.3164556962025316,
+      "mean_behavioral_support": 1.9760548523206751,
+      "grounded_precision": 0.7812085593731163,
+      "strong_grounded_precision": 0.673010849909584,
+      "mean_specificity": 1.4397679324894515,
+      "prior_only_rate": 0.21182941531042795,
+      "historical_overlap_rate": 0.35325497287522606,
+      "prospective_grounded_precision": 0.4279535864978903,
+      "cited_evidence_rate": 0.7812085593731163
+    },
+    "paired": {
+      "count": {
+        "mean_diff": -0.26582278481012656,
+        "bootstrap_95ci": [
+          -0.4936708860759494,
+          -0.012658227848101266
+        ],
+        "bc_win_rate": 0.24050632911392406,
+        "tie_rate": 0.22784810126582278
+      },
+      "mean_behavioral_support": {
+        "mean_diff": 0.10545509342977696,
+        "bootstrap_95ci": [
+          -0.06953247438215793,
+          0.27646285412899346
+        ],
+        "bc_win_rate": 0.4430379746835443,
+        "tie_rate": 0.24050632911392406
+      },
+      "grounded_precision": {
+        "mean_diff": 0.027848101265822787,
+        "bootstrap_95ci": [
+          -0.03075723327305605,
+          0.08500828812537671
+        ],
+        "bc_win_rate": 0.31645569620253167,
+        "tie_rate": 0.4050632911392405
+      },
+      "strong_grounded_precision": {
+        "mean_diff": 0.0367992766726944,
+        "bootstrap_95ci": [
+          -0.03268648282097649,
+          0.10583257986738999
+        ],
+        "bc_win_rate": 0.4177215189873418,
+        "tie_rate": 0.2911392405063291
+      },
+      "mean_specificity": {
+        "mean_diff": 0.07198613622664256,
+        "bootstrap_95ci": [
+          -0.04725813743218806,
+          0.18987492465340566
+        ],
+        "bc_win_rate": 0.4050632911392405,
+        "tie_rate": 0.2911392405063291
+      },
+      "prior_only_rate": {
+        "mean_diff": -0.0472875226039783,
+        "bootstrap_95ci": [
+          -0.10387281494876431,
+          0.008032323688969247
+        ],
+        "bc_win_rate": 0.26582278481012656,
+        "tie_rate": 0.3924050632911392
+      },
+      "historical_overlap_rate": {
+        "mean_diff": 0.07905364677516577,
+        "bootstrap_95ci": [
+          0.010728601567209164,
+          0.15000075346594333
+        ],
+        "bc_win_rate": 0.35443037974683544,
+        "tie_rate": 0.46835443037974683
+      },
+      "prospective_grounded_precision": {
+        "mean_diff": -0.051205545509342976,
+        "bootstrap_95ci": [
+          -0.12980974984930682,
+          0.025150693188667864
+        ],
+        "bc_win_rate": 0.3291139240506329,
+        "tie_rate": 0.2911392405063291
+      },
+      "cited_evidence_rate": {
+        "mean_diff": 0.027848101265822787,
+        "bootstrap_95ci": [
+          -0.029385925256178422,
+          0.08481050331525015
+        ],
+        "bc_win_rate": 0.31645569620253167,
+        "tie_rate": 0.4050632911392405
+      }
+    }
+  }
+}

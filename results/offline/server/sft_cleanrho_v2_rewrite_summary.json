@@ -1,0 +1,255 @@
+{
+  "config": {
+    "hyp": "hypothesis_results/scale_full/hypotheses_20260925_162713.csv",
+    "rho_threshold": 0.5,
+    "max_tags": 14
+  },
+  "load_stats": {
+    "invalid_support_rows": 5127,
+    "users_with_consensus": 87075
+  },
+  "train": {
+    "old_path": "/training-data/www_du_interest/exp/packing_sft/train_sft.jsonl",
+    "new_path": "/training-data/www_du_interest/exp/packing_sft/train_sft_cleanrho_v2.jsonl",
+    "counts": {
+      "rows": 78370,
+      "changed_users": 2853
+    },
+    "removed": {
+      "兴趣标签": 2200,
+      "推荐兴趣标签": 1975,
+      "兴趣扩展标签": 218,
+      "内容向兴趣列表": 192
+    },
+    "added": {
+      "兴趣标签": 118,
+      "推荐兴趣标签": 27,
+      "兴趣扩展标签": 0,
+      "内容向兴趣列表": 0
+    },
+    "examples": [
+      {
+        "user_id": "user_000016",
+        "removed": {
+          "推荐兴趣标签": [
+            "白酒"
+          ]
+        },
+        "added": {}
+      },
+      {
+        "user_id": "user_000005",
+        "removed": {
+          "推荐兴趣标签": [
+            "羽毛球拍",
+            "羽毛球服",
+            "羽毛球鞋"
+          ]
+        },
+        "added": {}
+      },
+      {
+        "user_id": "user_000011",
+        "removed": {
+          "兴趣标签": [
+            "羽绒服",
+            "盲盒",
+            "拍立得"
+          ]
+        },
+        "added": {}
+      },
+      {
+        "user_id": "user_000007",
+        "removed": {
+          "兴趣标签": [
+            "口红"
+          ]
+        },
+        "added": {}
+      },
+      {
+        "user_id": "user_000014",
+        "removed": {
+          "推荐兴趣标签": [
+            "短袖"
+          ]
+        },
+        "added": {}
+      },
+      {
+        "user_id": "user_000012",
+        "removed": {
+          "兴趣标签": [
+            "LV"
+          ]
+        },
+        "added": {}
+      },
+      {
+        "user_id": "user_000017",
+        "removed": {
+          "推荐兴趣标签": [
+            "卫衣"
+          ]
+        },
+        "added": {}
+      },
+      {
+        "user_id": "user_000018",
+        "removed": {
+          "推荐兴趣标签": [
+            "户外电源"
+          ]
+        },
+        "added": {}
+      },
+      {
+        "user_id": "user_000004",
+        "removed": {
+          "兴趣标签": [
+            "平板电脑"
+          ]
+        },
+        "added": {}
+      },
+      {
+        "user_id": "user_000008",
+        "removed": {
+          "兴趣标签": [
+            "香水",
+            "口红",
+            "羽绒服",
+            "卫衣"
+          ]
+        },
+        "added": {}
+      }
+    ]
+  },
+  "test": {
+    "old_path": "/training-data/www_du_interest/exp/packing_sft/test_sft.jsonl",
+    "new_path": "/training-data/www_du_interest/exp/packing_sft/test_sft_cleanrho_v2.jsonl",
+    "counts": {
+      "rows": 8705,
+      "changed_users": 285
+    },
+    "removed": {
+      "兴趣标签": 189,
+      "推荐兴趣标签": 200,
+      "兴趣扩展标签": 27,
+      "内容向兴趣列表": 13
+    },
+    "added": {
+      "兴趣标签": 1,
+      "推荐兴趣标签": 0,
+      "兴趣扩展标签": 0,
+      "内容向兴趣列表": 0
+    },
+    "examples": [
+      {
+        "user_id": "user_000006",
+        "removed": {
+          "推荐兴趣标签": [
+            "卫衣"
+          ]
+        },
+        "added": {}
+      },
+      {
+        "user_id": "user_000015",
+        "removed": {
+          "推荐兴趣标签": [
+            "aj2",
+            "aj5",
+            "aj6",
+            "aj3",
+            "aj4",
+            "aj7",
+            "aj10",
+            "aj11",
+            "aj13",
+            "aj14",
+            "aj16"
+          ]
+        },
+        "added": {}
+      },
+      {
+        "user_id": "user_000019",
+        "removed": {
+          "兴趣标签": [
+            "卫衣"
+          ]
+        },
+        "added": {}
+      },
+      {
+        "user_id": "user_000003",
+        "removed": {
+          "推荐兴趣标签": [
+            "板鞋"
+          ]
+        },
+        "added": {}
+      },
+      {
+        "user_id": "user_000009",
+        "removed": {
+          "兴趣标签": [
+            "羽绒服"
+          ]
+        },
+        "added": {}
+      },
+      {
+        "user_id": "user_000020",
+        "removed": {
+          "兴趣标签": [
+            "洗面奶",
+            "精华",
+            "香奈儿",
+            "羽绒服"
+          ]
+        },
+        "added": {}
+      },
+      {
+        "user_id": "user_000002",
+        "removed": {
+          "兴趣标签": [
+            "羽绒服"
+          ]
+        },
+        "added": {}
+      },
+      {
+        "user_id": "user_000001",
+        "removed": {
+          "兴趣标签": [
+            "Gucci"
+          ]
+        },
+        "added": {}
+      },
+      {
+        "user_id": "user_000010",
+        "removed": {
+          "推荐兴趣标签": [
+            "26春季女装"
+          ]
+        },
+        "added": {}
+      },
+      {
+        "user_id": "user_000013",
+        "removed": {
+          "内容向兴趣列表": [
+            "运动穿搭"
+          ]
+        },
+        "added": {}
+      }
+    ]
+  }
+}

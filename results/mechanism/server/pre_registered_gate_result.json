@@ -1,0 +1,28 @@
+{
+  "window": [
+    100,
+    200
+  ],
+  "n_synchronized_logs": 11,
+  "matched_sft_loss_mean": 0.8138818181818182,
+  "gate_sft_loss_mean": 0.8146000000000001,
+  "gate_minus_matched_sft_loss": 0.000718181818181951,
+  "full_minus_reference_mean": 0.051572727272727284,
+  "full_minus_reference_slope_per_step": 0.0002461818181818191,
+  "projected_full_minus_reference_rise": 0.02461818181818191,
+  "target_delta_mean": -0.0266,
+  "control_delta_mean": -0.08777272727272727,
+  "heldout_delta_target_diff": 0.002661292047683818,
+  "heldout_evidence_lift_diff": 0.003487400081289411,
+  "checks": {
+    "sft_loss_diff_le_0.03": true,
+    "abs_full_minus_ref_le_0.20": true,
+    "full_minus_ref_no_sustained_rise_gt_0.05": true,
+    "train_target_delta_positive": false,
+    "abs_train_control_delta_le_0.05": false,
+    "heldout_target_response_nonnegative": true,
+    "heldout_evidence_lift_nonnegative": true
+  },
+  "hard_health_gate": "PASS",
+  "all_pre_registered_checks": "FAIL"
+}

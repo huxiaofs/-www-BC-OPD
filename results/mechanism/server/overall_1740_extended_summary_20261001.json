@@ -1,0 +1,260 @@
+{
+  "n_paired": 1000,
+  "n_users": 1000,
+  "sft": {
+    "兴趣标签/precision_teacher": 0.4159052101493278,
+    "兴趣标签/recall_teacher": 0.5424991036741037,
+    "兴趣标签/f1_teacher": 0.4480441335721013,
+    "兴趣标签/pred_count": 6.267,
+    "推荐兴趣标签/precision_teacher": 0.30627655596528547,
+    "推荐兴趣标签/recall_teacher": 0.4328944943944944,
+    "推荐兴趣标签/f1_teacher": 0.33845400022751543,
+    "推荐兴趣标签/pred_count": 7.778,
+    "兴趣扩展标签/precision_teacher": 0.2194845238095238,
+    "兴趣扩展标签/recall_teacher": 0.3184119047619048,
+    "兴趣扩展标签/f1_teacher": 0.23908858853564735,
+    "兴趣扩展标签/pred_count": 2.984,
+    "内容向兴趣列表/precision_teacher": 0.21437460317460316,
+    "内容向兴趣列表/recall_teacher": 0.32793690476190474,
+    "内容向兴趣列表/f1_teacher": 0.24136726022515495,
+    "内容向兴趣列表/pred_count": 3.289,
+    "prospective/precision_teacher": 0.23390633002618297,
+    "prospective/recall_teacher": 0.3691413086913087,
+    "prospective/f1_teacher": 0.2662010391232285,
+    "prospective/pred_count": 6.272,
+    "prospective/future_exact_hit": 0.022,
+    "prospective/future_exact_precision": 0.004110588023088023,
+    "prospective/future_exact_recall": 0.00045398999032672126,
+    "prospective/exact_redundancy": 0.01336943677237795,
+    "valid": 1.0
+  },
+  "bc": {
+    "兴趣标签/precision_teacher": 0.4156816905316905,
+    "兴趣标签/recall_teacher": 0.5402924575424576,
+    "兴趣标签/f1_teacher": 0.4473973980616089,
+    "兴趣标签/pred_count": 6.248,
+    "推荐兴趣标签/precision_teacher": 0.3040271687783983,
+    "推荐兴趣标签/recall_teacher": 0.4278715256965257,
+    "推荐兴趣标签/f1_teacher": 0.3353387490009579,
+    "推荐兴趣标签/pred_count": 7.774,
+    "兴趣扩展标签/precision_teacher": 0.21374166666666666,
+    "兴趣扩展标签/recall_teacher": 0.3091785714285714,
+    "兴趣扩展标签/f1_teacher": 0.23185941770647653,
+    "兴趣扩展标签/pred_count": 2.989,
+    "内容向兴趣列表/precision_teacher": 0.21555198412698412,
+    "内容向兴趣列表/recall_teacher": 0.33146309523809525,
+    "内容向兴趣列表/f1_teacher": 0.2435045621045621,
+    "内容向兴趣列表/pred_count": 3.3,
+    "prospective/precision_teacher": 0.23111617336911455,
+    "prospective/recall_teacher": 0.3654019258519258,
+    "prospective/f1_teacher": 0.2631292273940295,
+    "prospective/pred_count": 6.285,
+    "prospective/future_exact_hit": 0.023,
+    "prospective/future_exact_precision": 0.0035464608920491273,
+    "prospective/future_exact_recall": 0.00044279291103619224,
+    "prospective/exact_redundancy": 0.014901138812168225,
+    "valid": 1.0
+  },
+  "paired": {
+    "兴趣标签/precision_teacher": {
+      "mean_diff": -0.0002235196176372643,
+      "bootstrap_95ci": [
+        -0.0044274523882979755,
+        0.004139694912930207
+      ],
+      "bc_win_rate": 0.101
+    },
+    "兴趣标签/recall_teacher": {
+      "mean_diff": -0.002206646131646132,
+      "bootstrap_95ci": [
+        -0.007935100871350872,
+        0.003676726745476741
+      ],
+      "bc_win_rate": 0.032
+    },
+    "兴趣标签/f1_teacher": {
+      "mean_diff": -0.0006467355104924094,
+      "bootstrap_95ci": [
+        -0.004948106720308901,
+        0.003881728670581223
+      ],
+      "bc_win_rate": 0.102
+    },
+    "兴趣标签/pred_count": {
+      "mean_diff": -0.019,
+      "bootstrap_95ci": [
+        -0.066,
+        0.028
+      ],
+      "bc_win_rate": 0.101
+    },
+    "推荐兴趣标签/precision_teacher": {
+      "mean_diff": -0.002249387186887186,
+      "bootstrap_95ci": [
+        -0.006937779893717393,
+        0.0027043185402560368
+      ],
+      "bc_win_rate": 0.167
+    },
+    "推荐兴趣标签/recall_teacher": {
+      "mean_diff": -0.005022968697968698,
+      "bootstrap_95ci": [
+        -0.011506240079365078,
+        0.001371287878787879
+      ],
+      "bc_win_rate": 0.065
+    },
+    "推荐兴趣标签/f1_teacher": {
+      "mean_diff": -0.0031152512265574927,
+      "bootstrap_95ci": [
+        -0.008032832585182566,
+        0.001725236097287696
+      ],
+      "bc_win_rate": 0.165
+    },
+    "推荐兴趣标签/pred_count": {
+      "mean_diff": -0.004,
+      "bootstrap_95ci": [
+        -0.071,
+        0.062
+      ],
+      "bc_win_rate": 0.169
+    },
+    "兴趣扩展标签/precision_teacher": {
+      "mean_diff": -0.005742857142857142,
+      "bootstrap_95ci": [
+        -0.012154910714285714,
+        0.0007250892857142841
+      ],
+      "bc_win_rate": 0.076
+    },
+    "兴趣扩展标签/recall_teacher": {
+      "mean_diff": -0.009233333333333333,
+      "bootstrap_95ci": [
+        -0.01790833333333333,
+        -0.0006577083333333424
+      ],
+      "bc_win_rate": 0.02
+    },
+    "兴趣扩展标签/f1_teacher": {
+      "mean_diff": -0.007229170829170829,
+      "bootstrap_95ci": [
+        -0.013758783855033855,
+        -0.0008371957209457239
+      ],
+      "bc_win_rate": 0.074
+    },
+    "兴趣扩展标签/pred_count": {
+      "mean_diff": 0.005,
+      "bootstrap_95ci": [
+        -0.037,
+        0.048
+      ],
+      "bc_win_rate": 0.134
+    },
+    "内容向兴趣列表/precision_teacher": {
+      "mean_diff": 0.0011773809523809525,
+      "bootstrap_95ci": [
+        -0.004912420634920636,
+        0.007134831349206345
+      ],
+      "bc_win_rate": 0.101
+    },
+    "内容向兴趣列表/recall_teacher": {
+      "mean_diff": 0.003526190476190476,
+      "bootstrap_95ci": [
+        -0.004807380952380952,
+        0.011750238095238091
+      ],
+      "bc_win_rate": 0.044
+    },
+    "内容向兴趣列表/f1_teacher": {
+      "mean_diff": 0.0021373018794071425,
+      "bootstrap_95ci": [
+        -0.0038134629113576474,
+        0.008197656546669704
+      ],
+      "bc_win_rate": 0.103
+    },
+    "内容向兴趣列表/pred_count": {
+      "mean_diff": 0.011,
+      "bootstrap_95ci": [
+        -0.04,
+        0.062
+      ],
+      "bc_win_rate": 0.147
+    },
+    "prospective/precision_teacher": {
+      "mean_diff": -0.0027901566570684216,
+      "bootstrap_95ci": [
+        -0.008202512756850994,
+        0.002636515171919584
+      ],
+      "bc_win_rate": 0.168
+    },
+    "prospective/recall_teacher": {
+      "mean_diff": -0.0037393828393828396,
+      "bootstrap_95ci": [
+        -0.011260519203019202,
+        0.0035204196497946494
+      ],
+      "bc_win_rate": 0.056
+    },
+    "prospective/f1_teacher": {
+      "mean_diff": -0.0030718117291989957,
+      "bootstrap_95ci": [
+        -0.008584162919243752,
+        0.0021867298192190833
+      ],
+      "bc_win_rate": 0.171
+    },
+    "prospective/pred_count": {
+      "mean_diff": 0.013,
+      "bootstrap_95ci": [
+        -0.058,
+        0.082
+      ],
+      "bc_win_rate": 0.221
+    },
+    "prospective/future_exact_hit": {
+      "mean_diff": 0.001,
+      "bootstrap_95ci": [
+        -0.004,
+        0.006
+      ],
+      "bc_win_rate": 0.004
+    },
+    "prospective/future_exact_precision": {
+      "mean_diff": -0.0005641271310388958,
+      "bootstrap_95ci": [
+        -0.0026055949605949605,
+        0.0009523052743824794
+      ],
+      "bc_win_rate": 0.007
+    },
+    "prospective/future_exact_recall": {
+      "mean_diff": -1.1197079290529014e-05,
+      "bootstrap_95ci": [
+        -0.00010071703758864843,
+        5.591659073483735e-05
+      ],
+      "bc_win_rate": 0.004
+    },
+    "prospective/exact_redundancy": {
+      "mean_diff": 0.0015317020397902748,
+      "bootstrap_95ci": [
+        -0.0010605349511599521,
+        0.004189537149941561
+      ],
+      "bc_win_rate": 0.04
+    },
+    "valid": {
+      "mean_diff": 0.0,
+      "bootstrap_95ci": [
+        0.0,
+        0.0
+      ],
+      "bc_win_rate": 0
+    }
+  }
+}

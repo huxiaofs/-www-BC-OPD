@@ -1,0 +1,10 @@
+{
+  "boundaries": [],
+  "n_boundaries": 0,
+  "latest_track": {
+    "step": 150,
+    "global_min_day": "00000000",
+    "prev": "00000000",
+    "pending": "None:0"
+  }
+}

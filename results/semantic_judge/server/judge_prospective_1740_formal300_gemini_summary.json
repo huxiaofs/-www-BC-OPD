@@ -1,0 +1,97 @@
+{
+  "n_paired": 300,
+  "sft": {
+    "count": 6.576666666666667,
+    "mean_support": 0.8413416028416029,
+    "weak_precision": 0.5217503376253376,
+    "strong_precision": 0.3195912652162652,
+    "any_weak_hit": 0.8933333333333333,
+    "any_strong_hit": 0.81,
+    "supported_cluster_count": 2.763333333333333,
+    "semantic_redundancy": 0.1416287925037925
+  },
+  "bc": {
+    "count": 6.573333333333333,
+    "mean_support": 0.8422449456861222,
+    "weak_precision": 0.5195622563710799,
+    "strong_precision": 0.32268268931504224,
+    "any_weak_hit": 0.8966666666666666,
+    "any_strong_hit": 0.82,
+    "supported_cluster_count": 2.7666666666666666,
+    "semantic_redundancy": 0.14310777403424463
+  },
+  "paired": {
+    "count": {
+      "mean_diff": -0.0033333333333333335,
+      "bootstrap_95ci": [
+        -0.13,
+        0.12
+      ],
+      "bc_win_rate": 0.22333333333333333,
+      "tie_rate": 0.5833333333333334
+    },
+    "mean_support": {
+      "mean_diff": 0.0009033428445193199,
+      "bootstrap_95ci": [
+        -0.030098129770556235,
+        0.02919146813154166
+      ],
+      "bc_win_rate": 0.26,
+      "tie_rate": 0.52
+    },
+    "weak_precision": {
+      "mean_diff": -0.0021880812542577274,
+      "bootstrap_95ci": [
+        -0.018731151133724668,
+        0.01409843282398428
+      ],
+      "bc_win_rate": 0.26,
+      "tie_rate": 0.53
+    },
+    "strong_precision": {
+      "mean_diff": 0.0030914240987770405,
+      "bootstrap_95ci": [
+        -0.011765169498257733,
+        0.017565495050972994
+      ],
+      "bc_win_rate": 0.24666666666666667,
+      "tie_rate": 0.57
+    },
+    "any_weak_hit": {
+      "mean_diff": 0.0033333333333333335,
+      "bootstrap_95ci": [
+        -0.01,
+        0.016666666666666666
+      ],
+      "bc_win_rate": 0.01,
+      "tie_rate": 0.9833333333333333
+    },
+    "any_strong_hit": {
+      "mean_diff": 0.01,
+      "bootstrap_95ci": [
+        -0.016666666666666666,
+        0.03666666666666667
+      ],
+      "bc_win_rate": 0.03333333333333333,
+      "tie_rate": 0.9433333333333334
+    },
+    "supported_cluster_count": {
+      "mean_diff": 0.0033333333333333335,
+      "bootstrap_95ci": [
+        -0.08666666666666667,
+        0.09666666666666666
+      ],
+      "bc_win_rate": 0.15,
+      "tie_rate": 0.7066666666666667
+    },
+    "semantic_redundancy": {
+      "mean_diff": 0.001478981530452118,
+      "bootstrap_95ci": [
+        -0.00879534543615426,
+        0.011757132219632217
+      ],
+      "bc_win_rate": 0.19666666666666666,
+      "tie_rate": 0.6
+    }
+  }
+}
